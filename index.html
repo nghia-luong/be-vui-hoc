@@ -190,7 +190,8 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .sh-h{display:flex;align-items:center;gap:10px}.sh-h .rb{background:#FFE27A}
 .vl{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .vo{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;text-align:left;border:3px solid #eee;border-radius:18px;background:#fff;padding:10px 14px;min-height:54px}
-.vo.on{border-color:var(--ma);background:#EAF3FF}.vo small{opacity:.6;margin-left:auto}
+.vo.on{border-color:var(--ma);background:#EAF3FF}
+.srv{display:flex;gap:8px;margin-top:8px}.srv input{flex:1;min-width:0;font:inherit;font-size:16px;border:3px solid #eee;border-radius:16px;padding:10px 14px}.vo small{opacity:.6;margin-left:auto}
 .tag{background:#C8F5D8;color:#15804E;border-radius:999px;padding:0 10px;font-weight:800;font-size:14px}
 .sheet ol{margin:0;padding-left:22px}.sheet li{margin-bottom:4px}.note{font-size:15px;opacity:.75;margin:12px 0 0}
 @media (max-width:520px){.vbtn{font-size:0;gap:0;width:48px;padding:0}.vbtn svg{width:26px;height:26px}}
@@ -229,7 +230,7 @@ const NUM=['không','một','hai','ba','bốn','năm','sáu','bảy','tám','ch�
 const E=s=>`<span class="emo">${s}</span>`;
 
 /* ---------- state ---------- */
-let S={stars:0,g:{},seen:{},mute:false,voice:'',rate:.7};
+let S={stars:0,g:{},seen:{},mute:false,voice:'',rate:.7,srv:null,sv:''};
 try{const s=JSON.parse(localStorage.getItem('bevuihoc')||'null');if(s)S=Object.assign(S,s)}catch(e){}
 const save=()=>{try{localStorage.setItem('bevuihoc',JSON.stringify(S))}catch(e){}};
 
@@ -246,6 +247,47 @@ let vi=null,tok=0,VV=[];
 const vScore=x=>(/(enhanced|premium|nâng cao|cao cấp|neural|natural|online)/i.test(x.name+' '+x.voiceURI)?4:0)+(/linh/i.test(x.name)?2:0)+(/vi[-_]VN/i.test(x.lang)?1:0)-(/(eloquence|novelty|grandma|grandpa|flo|reed|rocko|sandy|shelley|eddy)/i.test(x.voiceURI+x.name)?5:0);
 const loadV=()=>{try{VV=speechSynthesis.getVoices().filter(x=>/^vi/i.test(x.lang)).sort((a,b)=>vScore(b)-vScore(a));vi=VV.find(x=>x.voiceURI===S.voice)||VV[0]||null;const pn=$('#vpanel');if(pn)vpanel()}catch(e){}};
 if(hasTTS){loadV();try{speechSynthesis.addEventListener('voiceschanged',loadV)}catch(e){}}
+/* ---------- natural voice: VieNeu-TTS server (self-hosted), device voice as fallback ---------- */
+const SRV_DEF='';   /* default server address, e.g. 'https://ten-may.ts.net'; parents can change it in "Giọng đọc" */
+let SV=[],SD='',srvOK=false,srvMsg='';
+const AU=new Audio();AU.preload='auto';
+const CLIPS=new Map();
+const srvURL=()=>String(S.srv==null?SRV_DEF:S.srv).trim().replace(/\/+$/,'');
+const srvVoice=()=>S.sv&&SV.includes(S.sv)?S.sv:'';
+function srvCheck(){
+  const u=srvURL();srvOK=false;SV=[];SD='';
+  if(!u){srvMsg='';srvShow();return Promise.resolve(false)}
+  srvMsg='Đang kết nối…';srvShow();
+  const ac=new AbortController();setTimeout(()=>ac.abort(),8000);
+  return fetch(u+'/health',{cache:'no-store',signal:ac.signal}).then(r=>r.json()).then(j=>{srvOK=!!j.ok;SV=j.voices||[];SD=j.default||SV[0]||'';srvMsg=srvOK?'Đã kết nối':'Server chưa sẵn sàng'}).catch(()=>{srvMsg='Không kết nối được, đang dùng giọng của máy'}).then(()=>{srvShow();return srvOK});
+}
+const srvShow=()=>{if($('#vpanel')&&document.activeElement!==$('#srvin'))vpanel()};
+/* fetch one phrase as audio; the clip is kept in memory (and by the service worker) */
+function clip(p){
+  const v=srvVoice(),key=v+'\n'+p;
+  if(CLIPS.has(key))return CLIPS.get(key);
+  const ac=new AbortController();setTimeout(()=>ac.abort(),15000);
+  const pr=fetch(srvURL()+'/tts?'+new URLSearchParams(v?{text:p,voice:v}:{text:p}),{signal:ac.signal})
+    .then(r=>{if(!r.ok||!/audio/.test(r.headers.get('content-type')||''))throw 0;return r.blob()}).then(b=>URL.createObjectURL(b));
+  pr.catch(()=>CLIPS.delete(key));
+  CLIPS.set(key,pr);
+  if(CLIPS.size>400){const [k0,p0]=CLIPS.entries().next().value;CLIPS.delete(k0);p0.then(u=>URL.revokeObjectURL(u),()=>{})}
+  return pr;
+}
+/* speak one beat: natural voice when the server answers, otherwise the device voice */
+function devSay(p,nx){
+  if(!hasTTS){setTimeout(nx,700);return}
+  try{const u=new SpeechSynthesisUtterance(p);u.lang='vi-VN';if(vi)u.voice=vi;u.rate=S.rate||.7;u.pitch=1.12;u.onend=nx;u.onerror=nx;setTimeout(nx,2200+p.length*200);speechSynthesis.speak(u)}catch(e){setTimeout(nx,700)}
+}
+function speakPart(p,k,nx){
+  if(!srvOK)return devSay(p,nx);
+  let gone=false;const fb=()=>{if(gone||k!==tok)return;gone=true;devSay(p,nx)};
+  clip(p).then(url=>{if(k!==tok)return;
+    AU.onended=()=>{gone=true;nx()};AU.onerror=fb;
+    AU.src=url;AU.playbackRate=Math.min(1,.8+((S.rate||.7)-.55)/.3*.2);
+    AU.play().then(()=>setTimeout(()=>{if(!gone&&k===tok){gone=true;nx()}},((AU.duration||6)/AU.playbackRate)*1000+1500)).catch(fb)}).catch(fb);
+}
+if(srvURL())srvCheck();
 /* "|" marks a beat: each part is spoken on its own, with a pause between (b|bò → "bờ" … "bò") */
 const GAP=750;
 const VERBS='tìm|chạm|lật|nhìn|ghép|đếm|chọn|tô|thử|đọc|làm|nghe|viết|trả lời|giỏi';
@@ -254,16 +296,18 @@ function say(t,cb){
   const k=++tok;let done=false;
   const f=()=>{if(!done&&k===tok){done=true;cb&&cb()}};
   const parts=teacher(String(t)).split('|').map(x=>x.trim()).filter(Boolean);
-  if(!hasTTS||S.mute){if(cb)setTimeout(f,700);return}
-  try{speechSynthesis.cancel()}catch(e){}
+  if((!hasTTS&&!srvOK)||S.mute){if(cb)setTimeout(f,700);return}
+  try{hasTTS&&speechSynthesis.cancel()}catch(e){}
+  try{AU.pause()}catch(e){}
+  if(srvOK)parts.forEach(p=>{if(p!=='_')clip(p)});
   let i=0;
   const one=()=>{if(k!==tok)return;if(i>=parts.length)return f();const p=parts[i++];let ended=false;
     const nx=()=>{if(ended)return;ended=true;if(k!==tok)return;if(i<parts.length)setTimeout(one,parts[i]==='_'?(i++,GAP*2.4):GAP);else f()};
-    try{const u=new SpeechSynthesisUtterance(p);u.lang='vi-VN';if(vi)u.voice=vi;u.rate=S.rate||.7;u.pitch=1.12;u.onend=nx;u.onerror=nx;setTimeout(nx,2200+p.length*200);speechSynthesis.speak(u)}catch(e){setTimeout(nx,700)}};
+    speakPart(p,k,nx)};
   one();
 }
-const hush=()=>{tok++;try{hasTTS&&speechSynthesis.cancel()}catch(e){}};
-document.addEventListener('pointerdown',()=>{if(hasTTS){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='vi-VN';speechSynthesis.speak(u)}catch(e){}}beep([[1,.01]])},{once:true});
+const hush=()=>{tok++;try{hasTTS&&speechSynthesis.cancel()}catch(e){}try{AU.pause()}catch(e){}};
+document.addEventListener('pointerdown',()=>{try{if(!AU.src){AU.src='data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';AU.play().catch(()=>{})}}catch(e){}if(hasTTS){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='vi-VN';speechSynthesis.speak(u)}catch(e){}}beep([[1,.01]])},{once:true});
 
 /* ---------- timers bound to the current screen ---------- */
 let sess=0;
@@ -652,10 +696,18 @@ function vpanel(){
   let pn=$('#vpanel');if(!pn){pn=document.createElement('div');pn.id='vpanel';pn.className='veil';document.body.appendChild(pn);
     pn.onclick=e=>{if(e.target===pn||e.target.closest('[data-x]')){pn.remove();return}
       const v=e.target.closest('[data-v]');if(v){S.voice=v.dataset.v;vi=VV.find(x=>x.voiceURI===S.voice)||vi;save();vpanel();say('Chào bé|Cú Bông đọc thế này có hay không?');return}
-      const r=e.target.closest('[data-r]');if(r){S.rate=+r.dataset.r;save();vpanel();say('bờ|a|ba');return}}}
+      const r=e.target.closest('[data-r]');if(r){S.rate=+r.dataset.r;save();vpanel();say('bờ|a|ba');return}
+      const sv=e.target.closest('[data-sv]');if(sv){S.sv=sv.dataset.sv;save();vpanel();say('Chào con|Cô đọc thế này con nghe có hay không?');return}
+      if(e.target.closest('[data-srv]')){const i=$('#srvin');S.srv=i?i.value.trim():'';save();i&&i.blur();srvCheck().then(ok=>ok&&say('Chào con|Cô là Cú Bông đây'));return}}}
   const nice=x=>/(enhanced|premium|nâng cao|cao cấp|neural|natural|online)/i.test(x.name+' '+x.voiceURI);
   const cur=vi&&vi.voiceURI;
+  const esc=x=>String(x).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
   pn.innerHTML=`<div class="sheet" role="dialog" aria-label="Giọng đọc"><div class="sh-h"><h2>Giọng đọc tiếng Việt</h2><button class="rb" data-x aria-label="Đóng">✕</button></div>
+  <h3>Giọng cô giáo tự nhiên (server VieNeu)</h3>
+  <div class="srv"><input id="srvin" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="https://địa-chỉ-server" value="${esc(srvURL())}"><button class="btn go" data-srv>Kết nối</button></div>
+  ${srvMsg?`<p class="note">${srvOK?'✅ ':''}${esc(srvMsg)}</p>`:''}
+  ${srvOK&&SV.length?`<div class="vl">${SV.map(x=>`<button class="vo${x===(srvVoice()||SD)?' on':''}" data-sv="${esc(x)}"><b>${esc(x)}</b>${x===SD?'<span class="tag">Mặc định</span>':''}</button>`).join('')}</div>`:''}
+  <h3>Giọng của máy${srvOK?' (dùng khi mất kết nối server)':''}</h3>
   ${VV.length?`<div class="vl">${VV.map(x=>`<button class="vo${x.voiceURI===cur?' on':''}" data-v="${x.voiceURI.replace(/"/g,'&quot;')}"><b>${x.name.replace(/</g,'&lt;')}</b>${nice(x)?'<span class="tag">Chất lượng cao</span>':''}<small>${x.lang}</small></button>`).join('')}</div>`:'<p>Máy này chưa có giọng tiếng Việt nào.</p>'}
   <h3>Tốc độ</h3><div class="row" style="justify-content:flex-start">${[[.55,'Rất chậm'],[.7,'Chậm'],[.85,'Vừa']].map(([r,n])=>`<button class="btn${Math.abs((S.rate||.7)-r)<.01?' go':''}" data-r="${r}">${n}</button>`).join('')}</div>
   <h3>Để có giọng chuẩn nhất trên iPad, iPhone</h3>

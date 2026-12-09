@@ -1,0 +1,41 @@
+name: TTS server test
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tts/server/**', '.github/workflows/tts-server-test.yml']
+permissions:
+  contents: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: docker build -t be-vui-hoc-voice tts/server
+      - name: Start server
+        run: |
+          docker run -d --name voice -p 7860:7860 -e WARM_FILE= -e ALLOW_ORIGIN=https://nghia-luong.github.io be-vui-hoc-voice
+          for i in $(seq 1 60); do curl -sf localhost:7860/health && break; sleep 3; done
+          echo; docker logs voice | tail -5
+      - name: Generate phrases (first time, then cached)
+        run: |
+          mkdir -p tts/server-test
+          n=0
+          for t in "Đây là chữ a" "Con đọc theo cô nhé" "bờ" "a" "ba" "Hoan hô! Hôm nay con học giỏi lắm!" "Chưa đúng rồi. Con thử lại nhé!"; do
+            n=$((n+1))
+            for pass in first cached; do
+              s=$(curl -s -o tts/server-test/$n.mp3 -w '%{http_code} %{time_total}s %{size_download}B' -G localhost:7860/tts --data-urlencode "text=$t" --data-urlencode "voice=Ngọc Huyền")
+              echo "$pass | $s | $t" | tee -a tts/server-test/timing.txt
+            done
+          done
+          curl -s -D - -o /dev/null -G localhost:7860/tts --data-urlencode "text=a" | grep -i "access-control\|content-type" | tee -a tts/server-test/timing.txt
+          curl -s -o /dev/null -w 'bad voice -> %{http_code}\n' -G localhost:7860/tts --data-urlencode "text=a" --data-urlencode "voice=xyz" | tee -a tts/server-test/timing.txt
+          docker logs voice | tail -20
+      - name: Commit results
+        run: |
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add tts/server-test
+          git commit -m "Kết quả chạy thử server giọng đọc [skip ci]" || exit 0
+          git push
