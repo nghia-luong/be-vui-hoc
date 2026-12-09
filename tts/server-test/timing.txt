@@ -1,0 +1,11 @@
+first | 200 1.413254s | Đây là chữ a
+cached | 200 0.001042s | Đây là chữ a
+first | 200 1.508683s | Con đọc theo cô nhé
+cached | 200 0.001035s | Con đọc theo cô nhé
+first | 200 0.822054s | bờ
+cached | 200 0.001008s | bờ
+first | 200 2.406255s | Hoan hô! Hôm nay con học giỏi lắm!
+cached | 200 0.000923s | Hoan hô! Hôm nay con học giỏi lắm!
+first | 200 3.427668s | Bé có quả bóng. Mẹ mua hoa cho bé, bé vui lắm.
+cached | 200 0.000928s | Bé có quả bóng. Mẹ mua hoa cho bé, bé vui lắm.
+bad voice -> 400
