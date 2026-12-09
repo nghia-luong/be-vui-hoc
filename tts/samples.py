@@ -10,7 +10,7 @@ out = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else "samples")
 out.mkdir(parents=True, exist_ok=True)
 tts = Vieneu()
 names = {v[1] if isinstance(v, tuple) else v for v in tts.list_preset_voices()}
-print("Preset voices:", tts.list_preset_voices())
+for d, n in tts.list_preset_voices(): print("VOICE", d)
 for i, name in enumerate(FEMALE, 1):
     if name not in names:
         print("skip (not found):", name)
