@@ -255,6 +255,8 @@ const AU=new Audio();AU.preload='auto';
 const CLIPS=new Map();
 const srvURL=()=>String(S.srv==null?SRV_DEF:S.srv).trim().replace(/\/+$/,'');
 const srvVoice=()=>S.sv&&SV.includes(S.sv)?S.sv:'';
+/* speed buttons: Rất chậm / Chậm / Vừa -> the server slows the voice down without changing its pitch */
+const srvSpeed=()=>({.55:'0.75',.7:'0.85',.85:'0.95'})[S.rate||.7]||'0.85';
 function srvCheck(){
   const u=srvURL();srvOK=false;SV=[];SD='';
   if(!u){srvMsg='';srvShow();return Promise.resolve(false)}
@@ -265,10 +267,11 @@ function srvCheck(){
 const srvShow=()=>{if($('#vpanel')&&document.activeElement!==$('#srvin'))vpanel()};
 /* fetch one phrase as audio; the clip is kept in memory (and by the service worker) */
 function clip(p){
-  const v=srvVoice(),key=v+'\n'+p;
+  const v=srvVoice(),key=v+'\n'+srvSpeed()+'\n'+p;
   if(CLIPS.has(key))return CLIPS.get(key);
   const ac=new AbortController();setTimeout(()=>ac.abort(),15000);
-  const pr=fetch(srvURL()+'/tts?'+new URLSearchParams(v?{text:p,voice:v}:{text:p}),{signal:ac.signal})
+  const q={text:p,speed:srvSpeed()};if(v)q.voice=v;
+  const pr=fetch(srvURL()+'/tts?'+new URLSearchParams(q),{signal:ac.signal})
     .then(r=>{if(!r.ok||!/audio/.test(r.headers.get('content-type')||''))throw 0;return r.blob()}).then(b=>URL.createObjectURL(b));
   pr.catch(()=>CLIPS.delete(key));
   CLIPS.set(key,pr);
@@ -285,8 +288,8 @@ function speakPart(p,k,nx){
   let gone=false;const fb=()=>{if(gone||k!==tok)return;gone=true;devSay(p,nx)};
   clip(p).then(url=>{if(k!==tok)return;
     AU.onended=()=>{gone=true;nx()};AU.onerror=fb;
-    AU.src=url;AU.playbackRate=Math.min(1,.8+((S.rate||.7)-.55)/.3*.2);
-    AU.play().then(()=>setTimeout(()=>{if(!gone&&k===tok){gone=true;nx()}},((AU.duration||6)/AU.playbackRate)*1000+1500)).catch(fb)}).catch(fb);
+    AU.src=url;
+    AU.play().then(()=>setTimeout(()=>{if(!gone&&k===tok){gone=true;nx()}},(AU.duration||6)*1000+1500)).catch(fb)}).catch(fb);
 }
 if(srvURL())srvCheck();
 /* "|" marks a beat: each part is spoken on its own, with a pause between (b|bò → "bờ" … "bò") */
