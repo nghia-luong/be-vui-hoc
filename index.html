@@ -333,7 +333,7 @@ const breve=(x,y=-2.75)=>`M${x-.4} ${y} C${x-.3} ${y+.45} ${x+.3} ${y+.45} ${x+.
 const horn=(x,y)=>`M${x} ${y} C${x+.45} ${y-.05} ${x+.6} ${y-.35} ${x+.45} ${y-.65}`;
 const o=`M1.2 -2 C0.4 -2.05 0 -1.5 0 -1 C0 -0.4 0.4 0 0.85 0 C1.35 0 1.7 -0.5 1.7 -1.05 C1.7 -1.6 1.4 -2 1.2 -2 C1.0 -1.95 1.05 -1.75 1.3 -1.75 C1.6 -1.75 1.85 -1.85 2.05 -1.95`;
 const a=[oval,`M1.5 -2 `+hook(1.5)];
-const e=`M0.15 -0.8 C0.9 -0.9 1.4 -1.4 1.2 -1.85 C1.0 -2.2 0.05 -1.9 0.05 -1.0 C0.05 -0.3 0.5 0 0.9 0 C1.3 0 1.6 -0.3 1.75 -0.6`;
+const e=`M0.1 -0.5 C0.9 -0.8 1.4 -1.4 1.2 -1.85 C1.0 -2.2 0.05 -1.9 0.05 -1.0 C0.05 -0.3 0.5 0 0.9 0 C1.3 0 1.6 -0.3 1.75 -0.6`;
 const u1=`M0 -1.1 L0.6 -2 L0.6 -0.6 C0.6 0.2 1.7 0.2 1.8 -0.8 L1.8 -2`, u2=`M1.8 -2 `+hook(1.8);
 const L={
 a, 'ă':[...a,breve(.8)], 'â':[...a,circ(.8)],
@@ -351,8 +351,8 @@ n:[nxuoi,hai(.6)],
 o:[o], 'ô':[o,circ(.85)], 'ơ':[o,horn(1.75,-1.7)],
 p:[`M0 -1.1 L0.6 -2.1 L0.6 2`,hai(.6)],
 q:[oval,`M1.5 -2 L1.5 2`],
-r:[`M0 -1.1 L0.8 -2.3 C0.6 -2.1 0.6 -1.85 0.95 -1.85 C1.4 -1.9 1.6 -2.1 1.6 -1.6 `+hook(1.6)],
-s:[`M0 -1.1 L0.85 -2.25 C1.3 -1.8 1.75 -1.1 1.45 -0.45 C1.2 0.05 0.5 0.05 0.35 -0.25 C0.25 -0.55 0.7 -0.65 0.95 -0.4`],
+r:[`M0 0 C0.2 -0.9 0.35 -1.9 0.4 -2.3 C0.45 -2.75 0.0 -2.7 0.1 -2.4 C0.2 -2.1 0.6 -2.1 0.9 -2.15 C1.4 -2.2 1.7 -1.9 1.7 -1.4 `+hook(1.7)],
+s:[`M0 0 L0.95 -2.3 C1.05 -2.65 0.8 -2.6 0.85 -2.35 C0.95 -1.9 1.9 -1.4 1.8 -0.6 C1.7 0.1 0.9 0.15 0.6 -0.35`],
 t:[`M0 -1.1 L0.7 -3 `+hook(.7),`M0.15 -2 L1.35 -2`],
 u:[u1,u2], 'ư':[u1,u2,horn(1.85,-2)],
 v:[`M0 -1.5 C0.3 -2.1 0.8 -2.1 0.8 -1.5 L0.8 -0.6 C0.8 0.15 1.7 0.15 1.7 -0.6 L1.7 -1.85 C1.65 -2.2 1.3 -2.0 1.5 -1.8 C1.8 -1.75 2.1 -1.85 2.4 -1.95`],
@@ -485,7 +485,9 @@ def('to-chu','tv','Luyện viết chữ','✏️','Chữ thường, chữ hoa th
   svgR.setAttribute('style','position:absolute;width:0;height:0;overflow:hidden');svgR.appendChild(svgP);document.body.appendChild(svgR);api.onleave(()=>svgR.remove());
   const cache={};
   const pts=c=>cache[c]||(cache[c]=HW[c].map(d=>{svgP.setAttribute('d',d);const L=svgP.getTotalLength(),n=Math.max(2,Math.ceil(L/.05)),a=[];for(let i=0;i<=n;i++){const p=svgP.getPointAtLength(L*i/n);a.push([p.x,p.y])}return a}));
-  const frame=(c,s)=>{const P=pts(c);let lo=1e9,hi=-1e9;P.flat().forEach(([x])=>{lo=Math.min(lo,x);hi=Math.max(hi,x)});const u=s/10;return{u,ox:s/2-(lo+hi)/2*u,oy:u*6.5}};
+  const frame=(c,s)=>{const P=pts(c);let lo=1e9,hi=-1e9,top=1e9,bot=-1e9;P.flat().forEach(([x,y])=>{lo=Math.min(lo,x);hi=Math.max(hi,x);top=Math.min(top,y);bot=Math.max(bot,y)});
+    /* zoom so the letter fills the page like the sample boxes: short letters get big ô-li cells, tall ones smaller */
+    const u=s/Math.max(5.5,bot-top+2.4,hi-lo+2.4);return{u,ox:s/2-(lo+hi)/2*u,oy:s/2-(top+bot)/2*u}};
   const line=(x,arr,f)=>{x.beginPath();arr.forEach(([a,b],k)=>{const X=f.ox+a*f.u,Y=f.oy+b*f.u;k?x.lineTo(X,Y):x.moveTo(X,Y)});x.stroke()};
   const PF='"Baloo 2",sans-serif';
   const font=s=>`800 ${Math.round(s*.6)}px ${PF}`;
@@ -495,15 +497,26 @@ def('to-chu','tv','Luyện viết chữ','✏️','Chữ thường, chữ hoa th
   const pathGlyph=(c,x,s,mode)=>{const f=frame(c,s),P=pts(c);x.save();x.lineCap=x.lineJoin='round';
     if(mode==='guide'){x.strokeStyle=passed?'#C8F5D8':'#FFE1E3';x.lineWidth=f.u*.62;P.forEach(a=>line(x,a,f));
       x.strokeStyle=passed?'#1FAE6B':'#E2434B';x.lineWidth=Math.max(2,f.u*.09);x.setLineDash([f.u*.03,f.u*.17]);P.forEach(a=>line(x,a,f));x.setLineDash([]);
-      if(!passed)P.forEach((a,k)=>{const[X,Y]=[f.ox+a[0][0]*f.u,f.oy+a[0][1]*f.u];x.fillStyle='#1FAE6B';x.beginPath();x.arc(X,Y,f.u*.26,0,7);x.fill();x.fillStyle='#fff';x.font=`800 ${Math.round(f.u*.34)}px ${PF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(k+1,X,Y+f.u*.02)})}
+      if(!passed)arrows(x,P,f);
+      if(!passed)P.forEach((a,k)=>{const[X,Y]=[f.ox+a[0][0]*f.u,f.oy+a[0][1]*f.u];x.fillStyle='#1FAE6B';x.beginPath();const R=Math.min(f.u*.26,15);x.arc(X,Y,R,0,7);x.fill();x.fillStyle='#fff';x.font=`800 ${Math.round(R*1.3)}px ${PF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(k+1,X,Y+R*.08)})}
     else{x.strokeStyle='#000';x.lineWidth=f.u*(mode==='tol'?1.15:.3);P.forEach(a=>line(x,a,f))}x.restore()};
   const glyph=(c,x,s,mode)=>usePath()?pathGlyph(c,x,s,mode):fontGlyph(c,x,s,mode);
   const inkW=()=>usePath()?.42:.75;
-  const ink=(x,s,list)=>{x.save();x.lineCap=x.lineJoin='round';x.lineWidth=s/10*inkW();x.strokeStyle=passed?'#1FAE6B':'#2E86F0';for(const p of list){x.beginPath();p.forEach(([a,b],k)=>k?x.lineTo(a*s,b*s):x.moveTo(a*s,b*s));if(p.length===1)x.lineTo(p[0][0]*s+.1,p[0][1]*s);x.stroke()}x.restore()};
-  function grid(){const u=W/10,b=u*6.5;g.fillStyle='#fff';g.fillRect(0,0,W,W);g.lineWidth=1;
+  const ink=(x,s,list)=>{x.save();x.lineCap=x.lineJoin='round';x.lineWidth=s*(usePath()?frame(CH[idx],1).u:.1)*inkW();x.strokeStyle=passed?'#1FAE6B':'#2E86F0';for(const p of list){x.beginPath();p.forEach(([a,b],k)=>k?x.lineTo(a*s,b*s):x.moveTo(a*s,b*s));if(p.length===1)x.lineTo(p[0][0]*s+.1,p[0][1]*s);x.stroke()}x.restore()};
+  function grid(){if(usePath())return grid2();const u=W/10,b=u*6.5;g.fillStyle='#fff';g.fillRect(0,0,W,W);g.lineWidth=1;
     for(let k=0;k<=10;k++){const y=Math.round(k*u+u*.5)+.5,x=Math.round(k*u)+.5;g.strokeStyle='#DCE8FF';g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.moveTo(x,0);g.lineTo(x,W);g.stroke()}
     if(usePath())[0,-2,-5].forEach(r=>{const y=Math.round(b+r*u)+.5;g.strokeStyle='#F2A3A8';g.lineWidth=2;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()});
     g.strokeStyle='#F2545B';g.lineWidth=2;g.beginPath();g.moveTo(u*.6,0);g.lineTo(u*.6,W);g.stroke()}
+  function grid2(){const f=frame(CH[idx],W),u=f.u;g.fillStyle='#fff';g.fillRect(0,0,W,W);
+    const xs=f.ox-Math.ceil(f.ox/u)*u,ys=f.oy-Math.ceil(f.oy/u)*u;g.strokeStyle='#3E5FA8';
+    for(let y=ys;y<=W;y+=u){const Y=Math.round(y)+.5,base=Math.abs(y-f.oy)<1;g.lineWidth=base?3:1.4;g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}
+    g.lineWidth=1.4;for(let x=xs;x<=W;x+=u){const X=Math.round(x)+.5;g.beginPath();g.moveTo(X,0);g.lineTo(X,W);g.stroke()}
+    g.setLineDash([3,4]);g.strokeStyle='#9FB4E0';g.lineWidth=1;for(let y=ys+u/2;y<=W;y+=u){const Y=Math.round(y)+.5;g.beginPath();g.moveTo(0,Y);g.lineTo(W,Y);g.stroke()}g.setLineDash([])}
+  /* direction arrows along each stroke, like the arrows in the sample book */
+  function arrows(x,P,f){x.save();x.strokeStyle='#1F2A5C';x.lineWidth=Math.min(4,Math.max(2,f.u*.075));x.lineCap=x.lineJoin='round';
+    P.forEach(a=>{let L=0;const cum=[0];for(let i=1;i<a.length;i++){L+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);cum.push(L)}if(L<.5)return;
+      for(let d=Math.min(.55,L/2);d<L-.25;d+=1.5){let i=cum.findIndex(c=>c>=d);if(i<1)i=1;const[p0,p1]=[a[i-1],a[Math.min(a.length-1,i+1)]];const ang=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]);
+        const X=f.ox+a[i][0]*f.u,Y=f.oy+a[i][1]*f.u,s=Math.min(f.u*.22,14);x.beginPath();x.moveTo(X-s*Math.cos(ang-0.6),Y-s*Math.sin(ang-0.6));x.lineTo(X,Y);x.lineTo(X-s*Math.cos(ang+0.6),Y-s*Math.sin(ang+0.6));x.stroke()}});x.restore()}
   function draw(){if(!W)return;const d=devicePixelRatio||1;g.setTransform(d,0,0,d,0,0);ctx.setTransform(d,0,0,d,0,0);grid();glyph(CH[idx],g,W,'guide');ctx.clearRect(0,0,W,W);ink(ctx,W,strokes)}
   function fit(){const s=Math.floor(Math.min(pad.clientWidth,pad.clientHeight,640));if(s<50||s===W)return;W=s;const d=devicePixelRatio||1;sh.style.width=sh.style.height=s+'px';for(const c of[gv,cv]){c.width=c.height=Math.round(s*d)}draw()}
   const off=()=>{const c=document.createElement('canvas');c.width=c.height=160;return c};
