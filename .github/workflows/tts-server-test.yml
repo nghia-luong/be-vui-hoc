@@ -4,7 +4,7 @@ on:
   push:
     paths: ['tts/server/**', '.github/workflows/tts-server-test.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   test:
     strategy:
@@ -35,17 +35,6 @@ jobs:
           curl -s -o /dev/null -w 'bad voice -> %{http_code}\n' -G localhost:7860/tts --data-urlencode "text=a" --data-urlencode "voice=xyz" | tee -a /tmp/out/timing.txt
           test $(grep -c '^first | 200' /tmp/out/timing.txt) -eq 5
           grep -q 'bad voice -> 400' /tmp/out/timing.txt
-      - name: Speed samples
-        if: matrix.runner == 'ubuntu-latest' && startsWith(github.ref_name, 'claude/')
-        run: |
-          mkdir -p tts/server-test
-          t="Chào con! Đây là chữ a. Con đọc theo cô nhé. Hoan hô, con giỏi lắm!"
-          for sp in 1.0 0.85 0.75; do curl -sf -o "tts/server-test/toc-do-$sp.mp3" -G localhost:7860/tts --data-urlencode "text=$t" --data-urlencode "speed=$sp"; done
-          cp /tmp/out/timing.txt tts/server-test/
-          docker logs voice | tail -20
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add tts/server-test && git commit -m "Mẫu tốc độ đọc [skip ci]" && git pull --rebase && git push || true
       - name: Timing
         if: always()
         run: cat /tmp/out/timing.txt; docker logs voice | tail -15
