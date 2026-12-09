@@ -2,10 +2,9 @@ name: TTS server test
 on:
   workflow_dispatch:
   push:
-    branches: ['claude/**']
     paths: ['tts/server/**', '.github/workflows/tts-server-test.yml']
 permissions:
-  contents: write
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -20,22 +19,19 @@ jobs:
           echo; docker logs voice | tail -5
       - name: Generate phrases (first time, then cached)
         run: |
-          mkdir -p tts/server-test
+          mkdir -p /tmp/out
           n=0
           for t in "Đây là chữ a" "Con đọc theo cô nhé" "bờ" "a" "ba" "Hoan hô! Hôm nay con học giỏi lắm!" "Chưa đúng rồi. Con thử lại nhé!"; do
             n=$((n+1))
             for pass in first cached; do
-              s=$(curl -s -o tts/server-test/$n.mp3 -w '%{http_code} %{time_total}s %{size_download}B' -G localhost:7860/tts --data-urlencode "text=$t" --data-urlencode "voice=Ngọc Huyền")
-              echo "$pass | $s | $t" | tee -a tts/server-test/timing.txt
+              s=$(curl -s -o /tmp/out/$n.mp3 -w '%{http_code} %{time_total}s %{size_download}B' -G localhost:7860/tts --data-urlencode "text=$t" --data-urlencode "voice=Ngọc Huyền")
+              echo "$pass | $s | $t" | tee -a /tmp/out/timing.txt
             done
           done
-          curl -s -D - -o /dev/null -G localhost:7860/tts --data-urlencode "text=a" | grep -i "access-control\|content-type" | tee -a tts/server-test/timing.txt
-          curl -s -o /dev/null -w 'bad voice -> %{http_code}\n' -G localhost:7860/tts --data-urlencode "text=a" --data-urlencode "voice=xyz" | tee -a tts/server-test/timing.txt
+          curl -s -D - -o /dev/null -G localhost:7860/tts --data-urlencode "text=a" | grep -i "access-control\|content-type" | tee -a /tmp/out/timing.txt
+          curl -s -o /dev/null -w 'bad voice -> %{http_code}\n' -G localhost:7860/tts --data-urlencode "text=a" --data-urlencode "voice=xyz" | tee -a /tmp/out/timing.txt
           docker logs voice | tail -20
-      - name: Commit results
+      - name: Check every phrase answered
         run: |
-          git config user.name github-actions[bot]
-          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add tts/server-test
-          git commit -m "Kết quả chạy thử server giọng đọc [skip ci]" || exit 0
-          git push
+          test $(grep -c '^first | 200' /tmp/out/timing.txt) -eq 7
+          grep -q 'bad voice -> 400' /tmp/out/timing.txt
