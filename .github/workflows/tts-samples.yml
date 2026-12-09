@@ -1,0 +1,18 @@
+name: TTS voice samples
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['tts/samples.py', '.github/workflows/tts-samples.yml']
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.11' }
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
+      - run: pip install vieneu
+      - run: python tts/samples.py samples
+      - uses: actions/upload-artifact@v4
+        with: { name: voice-samples, path: samples }
