@@ -537,8 +537,7 @@ def('to-chu','tv','Luyện viết chữ','✏️','Chữ thường, chữ hoa th
   const pathGlyph=(c,x,s,mode)=>{const f=frame(c,s),P=pts(c);x.save();x.lineCap=x.lineJoin='round';
     if(mode==='guide'){x.strokeStyle=passed?'#C8F5D8':'#FFE1E3';x.lineWidth=f.u*.62;P.forEach(a=>line(x,a,f));
       x.strokeStyle=passed?'#1FAE6B':'#E2434B';x.lineWidth=Math.max(2,f.u*.09);x.setLineDash([f.u*.03,f.u*.17]);P.forEach(a=>line(x,a,f));x.setLineDash([]);
-      if(!passed)arrows(x,P,f);
-      if(!passed)P.forEach((a,k)=>{const[X,Y]=[f.ox+a[0][0]*f.u,f.oy+a[0][1]*f.u];x.fillStyle='#1FAE6B';x.beginPath();const R=Math.min(f.u*.26,15);x.arc(X,Y,R,0,7);x.fill();x.fillStyle='#fff';x.font=`800 ${Math.round(R*1.3)}px ${PF}`;x.textAlign='center';x.textBaseline='middle';x.fillText(k+1,X,Y+R*.08)})}
+      if(!passed)SGUIDE(x,P,f.ox,f.oy,f.u)}
     else{x.strokeStyle='#000';x.lineWidth=f.u*(mode==='tol'?1.15:.3);P.forEach(a=>line(x,a,f))}x.restore()};
   const glyph=(c,x,s,mode)=>usePath()?pathGlyph(c,x,s,mode):fontGlyph(c,x,s,mode);
   const inkW=()=>usePath()?.42:.75;
@@ -575,7 +574,7 @@ def('to-chu','tv','Luyện viết chữ','✏️','Chữ thường, chữ hoa th
     st.querySelectorAll('#ws button').forEach(b=>b.classList.toggle('on',b.dataset.s===set));st.querySelectorAll('#wh button').forEach(b=>b.classList.toggle('on',(b.dataset.h==='1')===hand));$('#wh',st).style.visibility=/so|dau|ghep/.test(set)?'hidden':''}
   function sel(i,quiet){demo++;demoing=false;idx=(i+CH.length)%CH.length;strokes=[];passed=false;[...sp.children].forEach((b,j)=>b.classList.toggle('on',j===idx));sp.children[idx].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});prep();draw();if(!quiet)teach()}
   const MLBL={'dấu sắc':'´ sắc','dấu huyền':'` huyền','dấu hỏi':'ˀ hỏi','dấu ngã':'~ ngã','dấu nặng':'. nặng'};
-  const teach=()=>{const c=CH[idx];if(SETS.ghep.includes(c))return say(`Đây là tiếng|${c}|Con đánh vần theo cô nhé|${spell(c)}|_|Con viết từ chấm xanh số một nhé`);if(isMark(c))return say(`Đây là|${c}|Con đọc theo cô nhé|${c}|_|Con viết từ chấm xanh nhé`);say(`Đây là ${kind(c)}|${nm(c)}|Con đọc theo cô nhé|${nm(c)}|_|Con bắt đầu từ chấm xanh số một nhé`)};
+  const teach=()=>{const c=CH[idx];if(SETS.ghep.includes(c))return say(`Đây là tiếng|${c}|Con đánh vần theo cô nhé|${spell(c)}|_|Con viết từ chấm số một nhé`);if(isMark(c))return say(`Đây là|${c}|Con đọc theo cô nhé|${c}|_|Con viết từ chấm số một nhé`);say(`Đây là ${kind(c)}|${nm(c)}|Con đọc theo cô nhé|${nm(c)}|_|Con bắt đầu từ chấm số một nhé`)};
   const pos=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width,(e.clientY-b.top)/b.height]};
   cv.onpointerdown=e=>{e.preventDefault();if(passed)return;if(demoing){demo++;demoing=false;draw()}try{cv.setPointerCapture(e.pointerId)}catch(_){}cur=[pos(e)];strokes.push(cur);ink(ctx,W,[cur])};
   cv.onpointermove=e=>{if(!cur)return;cur.push(pos(e));ctx.clearRect(0,0,W,W);ink(ctx,W,strokes)};
@@ -592,39 +591,50 @@ def('to-chu','tv','Luyện viết chữ','✏️','Chữ thường, chữ hoa th
   if(document.fonts&&document.fonts.load)document.fonts.load(`800 100px ${PF}`,'aăđ0').then(()=>{prep();draw()}).catch(()=>{});
 });
 
-def('vo-o-li','tv','Vở tập viết','📒','Dòng 4 ô li: chữ mẫu và chữ nét chấm để tô',0,(st,api)=>{
+/* sample-book style hints: a small dot + number where each stroke starts and one short thin arrow beside the stroke */
+function SGUIDE(g,P,ox,oy,u){g.save();g.lineCap=g.lineJoin='round';const lw=Math.max(1.5,Math.min(3,u*.06));
+  P.forEach((a,k)=>{let L=0;const cum=[0];for(let i=1;i<a.length;i++){L+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);cum.push(L)}
+    const at=d=>{let i=cum.findIndex(c=>c>=d);if(i<1)i=1;const p=a[i],q=a[i-1];let tx=p[0]-q[0],ty=p[1]-q[1];const n=Math.hypot(tx,ty)||1;return[p[0],p[1],tx/n,ty/n]};
+    if(L>.6){const d0=Math.min(.3,L*.2),d1=Math.min(L*.6,d0+1),o=.42,pts=[];for(let d=d0;d<=d1+1e-6;d+=(d1-d0)/8){const[x,y,tx,ty]=at(d);pts.push([ox+(x+ty*o)*u,oy+(y-tx*o)*u])}
+      g.strokeStyle='#222';g.lineWidth=lw;g.beginPath();pts.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+      const[X,Y]=pts[pts.length-1],[X0,Y0]=pts[pts.length-2],ang=Math.atan2(Y-Y0,X-X0),s=Math.max(5,Math.min(12,u*.2));
+      g.beginPath();g.moveTo(X-s*Math.cos(ang-.5),Y-s*Math.sin(ang-.5));g.lineTo(X,Y);g.lineTo(X-s*Math.cos(ang+.5),Y-s*Math.sin(ang+.5));g.stroke()}
+    const X=ox+a[0][0]*u,Y=oy+a[0][1]*u,R=Math.max(3.5,Math.min(8,u*.13));g.fillStyle='#111';g.beginPath();g.arc(X,Y,R,0,7);g.fill();
+    if(P.length>1){const[,,tx,ty]=at(.05);const f=Math.max(11,Math.min(20,u*.3));g.font=`800 ${f}px "Baloo 2",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillStyle='#111';g.fillText(k+1,X-(tx*.5+ty*.35)*f*1.6,Y-(ty*.5-tx*.35)*f*1.6)}});g.restore()}
+/* CSS pixels per millimetre, estimated per device so a 2 mm ô li looks like a real notebook */
+const PXMM=(()=>{const ua=navigator.userAgent,ipad=/iPad/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),phone=/iPhone|Android.+Mobile/.test(ua);
+  if(ipad)return Math.min(screen.width,screen.height)<=744?6.4:5.2;if(phone)return 6;if(/Android/.test(ua))return 5.5;return 96/25.4})();
+function voBook(real){return(st,api)=>{
   const LOW=LET.map(l=>l[0]),LIST=[...LOW,...LOW.map(c=>c.toUpperCase()),'bà','cá','lá','mẹ','bé','vở','cỏ','gà'];LIST.slice(-8).forEach(w=>HWX.compose(w));
-  let idx=0,strokes=[],cur=null,W=0,H=0,u=0,color='#2E86F0';
-  st.innerHTML=`<div class="trw"><div class="strip" id="sp">${LIST.map((c,i)=>`<button data-i="${i}" class="${c.length>1?'wide':''}">${c}</button>`).join('')}</div><div class="pad" id="pad"><div class="sheet2" id="sh"><canvas id="gv"></canvas><canvas id="cv"></canvas></div></div><div class="row"><button class="btn" id="cl">Xoá</button><span class="seg" id="pc">${['#2E86F0','#F2545B','#1FAE6B','#9B5DE5'].map(c=>`<button data-c="${c}" aria-label="Màu bút"><i style="display:block;width:22px;height:22px;border-radius:50%;background:${c}"></i></button>`).join('')}</span><button class="btn" id="hr">${SPK} Nghe</button><button class="btn go" id="nx">Chữ tiếp</button></div></div>`;
+  let idx=0,strokes=[],cur=null,W=0,H=0,u=0,color='#2E86F0',big=false,ROWS=1;
+  st.innerHTML=`<div class="trw"><div class="strip" id="sp">${LIST.map((c,i)=>`<button data-i="${i}" class="${c.length>1?'wide':''}">${c}</button>`).join('')}</div><div class="pad" id="pad"${real?' style="place-items:start center;overflow:auto"':''}><div class="sheet2" id="sh"${real?' style="border-radius:10px"':''}><canvas id="gv"></canvas><canvas id="cv"></canvas></div></div><div class="row"><button class="btn" id="cl">Xoá</button><span class="seg" id="pc">${['#2E86F0','#F2545B','#1FAE6B','#9B5DE5'].map(c=>`<button data-c="${c}" aria-label="Màu bút"><i style="display:block;width:22px;height:22px;border-radius:50%;background:${c}"></i></button>`).join('')}</span>${real?`<span class="seg" id="sz"><button data-b="0" class="on">Ô li thật</button><button data-b="1">To hơn</button></span>`:''}<button class="btn" id="hr">${SPK} Nghe</button><button class="btn go" id="nx">Chữ tiếp</button></div></div>`;
   const gv=$('#gv',st),cv=$('#cv',st),g=gv.getContext('2d'),ctx=cv.getContext('2d'),pad=$('#pad',st),sp=$('#sp',st),sh=$('#sh',st);
-  /* one 4-ô-li writing line: the red model letter (with arrows) starts the line, then dotted copies for the child to trace */
-  const ROWS=1,PER=4,TOP=1.6;
+  /* real: a whole page of 4-ô-li lines at 2 mm per li, red model at the start of every line.
+     otherwise: one big line with the model (dot, number and arrow hints) and one dotted copy to trace */
+  const PER=4,TOP=real?1:1.6;
   function draw(){if(!W)return;const d=devicePixelRatio||1;g.setTransform(d,0,0,d,0,0);ctx.setTransform(d,0,0,d,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);
     const cols=Math.floor(W/u);
-    for(let r=0;r<ROWS;r++){const base=(TOP+PER*(r+1))*u;g.fillStyle='#FFF3B8';g.fillRect(0,base-2*u,W,2*u)}
-    g.strokeStyle='#BFD0F2';g.lineWidth=1;for(let k=0;k*u<=H;k++){const y=Math.round(k*u)+.5;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
+    if(!real)for(let r=0;r<ROWS;r++){const base=(TOP+PER*(r+1))*u;g.fillStyle='#FFF3B8';g.fillRect(0,base-2*u,W,2*u)}
+    g.strokeStyle=real?'#CBD8F3':'#BFD0F2';g.lineWidth=1;for(let k=0;k*u<=H;k++){const y=Math.round(k*u)+.5;g.beginPath();g.moveTo(0,y);g.lineTo(W,y);g.stroke()}
     for(let k=0;k<=cols;k++){const x=Math.round(k*u)+.5;g.beginPath();g.moveTo(x,0);g.lineTo(x,H);g.stroke()}
-    for(let r=0;r<ROWS;r++){const base=Math.round((TOP+PER*(r+1))*u)+.5;g.strokeStyle='#3E5FA8';g.lineWidth=2.5;g.beginPath();g.moveTo(0,base);g.lineTo(W,base);g.stroke();
-      g.strokeStyle='#F2A3A8';g.lineWidth=1.5;g.beginPath();g.moveTo(0,base-2*u);g.lineTo(W,base-2*u);g.stroke()}
-    g.strokeStyle='#F2545B';g.lineWidth=2;g.beginPath();g.moveTo(u*1.5,0);g.lineTo(u*1.5,H);g.stroke();
-    const c=LIST[idx],P=HWX.pts(c),b=HWX.box(c),adv=b.hi-b.lo+1.2;
-    for(let r=0;r<ROWS;r++){const oy=(TOP+PER*(r+1))*u;let n=0;
-      for(let x0=2;x0+adv-1<=cols-0.5;x0+=adv,n++){const ox=(x0-b.lo)*u;g.save();g.lineCap=g.lineJoin='round';
-        if(n===0){g.strokeStyle='#E2434B';g.lineWidth=Math.max(2,u*.16)}else{g.strokeStyle='#E2434BAA';g.lineWidth=Math.max(2,u*.12);g.setLineDash([u*.04,u*.22])}
-        P.forEach(a=>{g.beginPath();a.forEach(([x,y],k)=>k?g.lineTo(ox+x*u,oy+y*u):g.moveTo(ox+x*u,oy+y*u));g.stroke()});g.restore();if(n===0)guide(P,ox,oy)}}
+    for(let r=0;r<ROWS;r++){const base=Math.round((TOP+PER*(r+1))*u)+.5;g.strokeStyle='#3E5FA8';g.lineWidth=real?1.6:2.5;g.beginPath();g.moveTo(0,base);g.lineTo(W,base);g.stroke();
+      if(!real){g.strokeStyle='#F2A3A8';g.lineWidth=1.5;g.beginPath();g.moveTo(0,base-2*u);g.lineTo(W,base-2*u);g.stroke()}}
+    g.strokeStyle='#F2545B';g.lineWidth=real?1.5:2;const mx=real?u*4:u*1.5;g.beginPath();g.moveTo(mx,0);g.lineTo(mx,H);g.stroke();
+    const c=LIST[idx],P=HWX.pts(c),b=HWX.box(c),adv=b.hi-b.lo+(real?1.5:2);
+    for(let r=0;r<ROWS;r++){const oy=(TOP+PER*(r+1))*u;
+      for(let n=0,x0=real?5:2.5;n<(real?1:2)&&x0+adv-1<=cols;x0+=adv,n++){const ox=(x0-b.lo)*u;g.save();g.lineCap=g.lineJoin='round';
+        if(n===0){g.strokeStyle='#E2434B';g.lineWidth=real?Math.max(1.6,u*.22):Math.max(2,u*.14)}else{g.strokeStyle='#E2434BAA';g.lineWidth=Math.max(2,u*.11);g.setLineDash([u*.04,u*.2])}
+        P.forEach(a=>{g.beginPath();a.forEach(([x,y],k)=>k?g.lineTo(ox+x*u,oy+y*u):g.moveTo(ox+x*u,oy+y*u));g.stroke()});g.restore();if(n===0&&!real)SGUIDE(g,P,ox,oy,u)}}
     ctx.clearRect(0,0,W,H);ink()}
-  /* direction arrows and numbered pen-down dots on each red model letter */
-  function guide(P,ox,oy){g.save();g.lineCap=g.lineJoin='round';
-    P.forEach((a,k)=>{let L=0;const cum=[0];for(let i=1;i<a.length;i++){L+=Math.hypot(a[i][0]-a[i-1][0],a[i][1]-a[i-1][1]);cum.push(L)}
-      if(L>.5)for(let d=Math.min(.55,L/2);d<L-.25;d+=1.3){let i=cum.findIndex(c=>c>=d);if(i<1)i=1;const p0=a[i-1],p1=a[Math.min(a.length-1,i+1)],ang=Math.atan2(p1[1]-p0[1],p1[0]-p0[0]),X=ox+a[i][0]*u,Y=oy+a[i][1]*u,s=Math.max(5,u*.28);
-        g.strokeStyle='#fff';g.lineWidth=Math.max(4,u*.16);g.beginPath();g.moveTo(X-s*Math.cos(ang-.6),Y-s*Math.sin(ang-.6));g.lineTo(X,Y);g.lineTo(X-s*Math.cos(ang+.6),Y-s*Math.sin(ang+.6));g.stroke();
-        g.strokeStyle='#1F2A5C';g.lineWidth=Math.max(2,u*.08);g.stroke()}
-      const X=ox+a[0][0]*u,Y=oy+a[0][1]*u,R=Math.max(7,Math.min(12,u*.3));g.fillStyle='#1FAE6B';g.beginPath();g.arc(X,Y,R,0,7);g.fill();g.fillStyle='#fff';g.font=`800 ${Math.round(R*1.3)}px "Baloo 2",sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(k+1,X,Y+R*.08)});g.restore()}
-  function ink(){ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=Math.max(3,u*.2);for(const s of strokes){ctx.strokeStyle=s.c;ctx.beginPath();s.p.forEach(([x,y],k)=>k?ctx.lineTo(x*W,y*H):ctx.moveTo(x*W,y*H));if(s.p.length===1)ctx.lineTo(s.p[0][0]*W+.1,s.p[0][1]*H);ctx.stroke()}ctx.restore()}
-  function fit(){const pw=pad.clientWidth,ph=pad.clientHeight;if(pw<50||ph<50)return;const rowsU=TOP+PER*ROWS+3.4;const b=HWX.box(LIST[idx]),need=2.5+3*(b.hi-b.lo+1.2);u=Math.max(12,Math.min(ph/rowsU,pw/Math.max(pw<600?11:16,need)));H=Math.round(u*rowsU);W=Math.round(pw);pad.style.minHeight='';
+  function ink(){ctx.save();ctx.lineCap=ctx.lineJoin='round';ctx.lineWidth=real?Math.max(2,u*.25):Math.max(3,u*.18);for(const s of strokes){ctx.strokeStyle=s.c;ctx.beginPath();s.p.forEach(([x,y],k)=>k?ctx.lineTo(x*W,y*H):ctx.moveTo(x*W,y*H));if(s.p.length===1)ctx.lineTo(s.p[0][0]*W+.1,s.p[0][1]*H);ctx.stroke()}ctx.restore()}
+  function fit(){const pw=pad.clientWidth-(real?4:0),ph=pad.clientHeight;if(pw<50||ph<50)return;
+    if(real){u=PXMM*2*(big?1.5:1);W=Math.round(pw);ROWS=Math.max(1,Math.floor((ph-6)/u/PER-.5));H=Math.round(u*(TOP+PER*ROWS+1.2))}
+    else{const b=HWX.box(LIST[idx]),need=3+2*(b.hi-b.lo+2),rowsU=TOP+PER+3.4;u=Math.max(12,Math.min(ph/rowsU,pw/Math.max(9,need),110));H=Math.round(u*rowsU);W=Math.round(Math.min(pw,u*Math.max(12,need+1)))}
     const d=devicePixelRatio||1;sh.style.width=W+'px';sh.style.height=H+'px';for(const c of[gv,cv]){c.width=Math.round(W*d);c.height=Math.round(H*d)}draw()}
   const nm=c=>c.length>1?c:LN[c.toLowerCase()];
-  function sel(i){idx=(i+LIST.length)%LIST.length;strokes=[];[...sp.children].forEach((b,j)=>b.classList.toggle('on',j===idx));sp.children[idx].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});fit();say(`Con viết ${LIST[idx].length>1?'tiếng':LIST[idx]!==LIST[idx].toLowerCase()?'chữ hoa':'chữ'}|${nm(LIST[idx])}|nhé. Con xem chữ mẫu màu đỏ, rồi tô theo các chữ nét chấm`)}
+  function sel(i){idx=(i+LIST.length)%LIST.length;strokes=[];[...sp.children].forEach((b,j)=>b.classList.toggle('on',j===idx));sp.children[idx].scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});fit();
+    const w=`${LIST[idx].length>1?'tiếng':LIST[idx]!==LIST[idx].toLowerCase()?'chữ hoa':'chữ'}|${nm(LIST[idx])}`;
+    say(real?`Con viết ${w}|vào vở nhé. Mỗi dòng con viết theo chữ mẫu màu đỏ`:`Con viết ${w}|nhé. Con xem chữ mẫu, bắt đầu từ chấm số một, rồi tô chữ nét chấm bên cạnh`)}
   const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
   cv.onpointerdown=e=>{e.preventDefault();try{cv.setPointerCapture(e.pointerId)}catch(_){}cur={c:color,p:[pos(e)]};strokes.push(cur);ink()};
   cv.onpointermove=e=>{if(!cur)return;cur.p.push(pos(e));ctx.clearRect(0,0,W,H);ink()};
@@ -632,12 +642,15 @@ def('vo-o-li','tv','Vở tập viết','📒','Dòng 4 ô li: chữ mẫu và ch
   sp.onclick=e=>{const b=e.target.closest('button');if(b){sfx('tap');sel(+b.dataset.i)}};
   $('#pc',st).onclick=e=>{const b=e.target.closest('button');if(!b)return;color=b.dataset.c;st.querySelectorAll('#pc button').forEach(x=>x.classList.toggle('on',x===b))};
   st.querySelector('#pc button').classList.add('on');
+  if(real)$('#sz',st).onclick=e=>{const b=e.target.closest('button');if(!b)return;big=b.dataset.b==='1';st.querySelectorAll('#sz button').forEach(x=>x.classList.toggle('on',x===b));strokes=[];fit()};
   $('#cl',st).onclick=()=>{strokes=[];draw()};
   $('#hr',st).onclick=()=>say(nm(LIST[idx]));
   $('#nx',st).onclick=()=>sel(idx+1);
   const ro=new ResizeObserver(fit);ro.observe(pad);api.onleave(()=>ro.disconnect());
   sel(0);
-});
+}}
+def('vo-o-li','tv','Tô chữ mẫu','📒','Chữ mẫu và chữ nét chấm để tô',0,voBook(false));
+def('vo-that','tv','Vở ô li','📓','Viết vào vở ô li cỡ thật',0,voBook(true));
 
 /* Toán tư duy */
 def('dem-so','ma','Đếm số','123','Chạm để đếm, chọn số đúng',5,(st,api,r)=>{
