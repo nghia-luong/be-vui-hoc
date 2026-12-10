@@ -1,0 +1,11 @@
+services:
+  voice:
+    build: .
+    restart: unless-stopped
+    ports: ["7860:7860"]
+    environment:
+      VOICE: "Ngọc Huyền"
+      ALLOW_ORIGIN: "https://nghia-luong.github.io"
+    volumes: ["voice-cache:/data"]
+volumes:
+  voice-cache:

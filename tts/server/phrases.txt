@@ -1,0 +1,212 @@
+Con chạm vào từng chữ
+cô sẽ đọc cho con nghe nhé
+Con tô theo nét chấm nhé
+Bây giờ con viết theo cô nhé
+Chào bé
+Cú Bông đọc thế này có hay không?
+bờ
+a
+ba
+Chào con
+Cô đọc thế này con nghe có hay không?
+Cô là Cú Bông đây
+Hoan hô! Hôm nay con học giỏi lắm!
+Cô thưởng con thật nhiều ngôi sao
+không
+một
+hai
+bốn
+năm
+sáu
+bảy
+tám
+chín
+mười
+Giỏi quá!
+Tuyệt vời!
+Hoan hô!
+Đúng rồi!
+Con giỏi lắm!
+Xuất sắc!
+Đúng rồi! Cô khen con!
+Con giỏi quá!
+Hoan hô con!
+Con làm đúng rồi, giỏi lắm!
+Tuyệt vời! Cô thưởng con một ngôi sao!
+cờ
+gờ
+mờ
+hờ
+lờ
+vờ
+dờ
+nhờ
+thờ
+sờ
+rờ
+ca
+xờ
+nờ
+hình tròn
+hình vuông
+hình tam giác
+hình chữ nhật
+ngôi sao
+trái tim
+không dấu
+dấu sắc
+dấu huyền
+dấu hỏi
+dấu ngã
+dấu nặng
+Chưa đúng rồi. Con thử lại nhé!
+Con nhìn kỹ lại nào!
+Gần đúng rồi, con cố lên nhé!
+Con đọc theo cô nhé
+lá
+Đây là chữ a
+á
+mặt trăng
+Đây là chữ á
+ớ
+cây
+Đây là chữ ớ
+con bò
+Đây là chữ bờ
+con cá
+Đây là chữ cờ
+con dê
+Đây là chữ dờ
+đờ
+cái đèn
+Đây là chữ đờ
+e
+que kem
+Đây là chữ e
+ê
+con dế
+Đây là chữ ê
+con gà
+Đây là chữ gờ
+bông hoa
+Đây là chữ hờ
+i
+con vịt
+Đây là chữ i
+cái kẹo
+Đây là chữ ca
+quả lê
+Đây là chữ lờ
+con mèo
+Đây là chữ mờ
+quả nho
+Đây là chữ nờ
+o
+con ong
+Đây là chữ o
+ô
+cái ô
+Đây là chữ ô
+ơ
+lá cờ
+Đây là chữ ơ
+pờ
+cục pin
+Đây là chữ pờ
+quờ
+hộp quà
+Đây là chữ quờ
+con rùa
+Đây là chữ rờ
+Đây là chữ sờ
+tờ
+quả táo
+Đây là chữ tờ
+u
+con cún
+Đây là chữ u
+ư
+sư tử
+Đây là chữ ư
+con voi
+Đây là chữ vờ
+xe ô tô
+Đây là chữ xờ
+i dài
+máy bay
+Đây là chữ i dài
+bò
+cá
+gà
+mèo
+hoa
+lê
+voi
+dê
+nho
+cua
+thỏ
+sao
+rùa
+kem
+xe
+nấm
+gấu
+bút
+mũ
+kẹo
+hổ
+đũa
+vịt
+ngựa
+cỏ
+chó
+nhà
+sữa
+con chó
+con lợn
+con khỉ
+con thỏ
+con gấu
+con ếch
+con bướm
+quả chuối
+quả dưa hấu
+quả cam
+quả dâu
+quả dứa
+ô tô
+xe buýt
+xe đạp
+tàu hỏa
+con thuyền
+xe cứu hỏa
+quả bóng
+đôi giày
+cái mũ
+ngôi nhà
+mặt trời
+cái bút
+quyển sách
+cái đồng hồ
+chiếc xe
+Bé có quả bóng.
+Bé có gì?
+Mẹ mua hoa.
+Mẹ mua gì?
+Con mèo ngủ.
+Con gì đang ngủ?
+Bố đi xe máy.
+Bố đi xe gì?
+Cá bơi dưới nước.
+Con gì bơi dưới nước?
+Ông trồng cây.
+Ông trồng gì?
+Gà mẹ có ba gà con.
+Gà mẹ có mấy gà con?
+Bé ăn kem.
+Bé ăn gì?
+Trời mưa, bé che ô.
+Bé che gì?
+Bà cho bé quả cam.
+Bà cho bé quả gì?

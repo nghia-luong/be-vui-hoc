@@ -1,0 +1,24 @@
+# Server giọng đọc + HTTPS tự động (Caddy, chứng chỉ Let's Encrypt miễn phí).
+# DOMAIN được install.sh điền sẵn, dạng 1-2-3-4.sslip.io (tên miền miễn phí trỏ về IP của máy).
+services:
+  voice:
+    build: ..
+    restart: unless-stopped
+    environment:
+      VOICE: "${VOICE:-Ngọc Huyền}"
+      SPEED: "${SPEED:-0.85}"
+      ALLOW_ORIGIN: "https://nghia-luong.github.io"
+    volumes: ["voice-cache:/data"]
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on: [voice]
+    ports: ["80:80", "443:443"]
+    environment:
+      DOMAIN: "${DOMAIN}"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+volumes:
+  voice-cache:
+  caddy-data:

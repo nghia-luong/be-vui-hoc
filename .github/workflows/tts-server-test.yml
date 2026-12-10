@@ -1,0 +1,40 @@
+name: TTS server test
+on:
+  workflow_dispatch:
+  push:
+    paths: ['tts/server/**', '.github/workflows/tts-server-test.yml']
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-latest, ubuntu-24.04-arm]   # x86 and ARM (Oracle Always Free uses ARM)
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the deploy files
+        run: DOMAIN=example.sslip.io docker compose -f tts/server/deploy/docker-compose.yml config -q && bash -n tts/server/deploy/install.sh
+      - name: Build image
+        run: docker build -t be-vui-hoc-voice tts/server
+      - name: Start server (2 CPU cores, like the free Oracle VM)
+        run: |
+          docker run -d --name voice --cpus 2 -p 7860:7860 -e WARM_FILE= -e ALLOW_ORIGIN=https://nghia-luong.github.io be-vui-hoc-voice
+          for i in $(seq 1 60); do curl -sf localhost:7860/health && break; sleep 3; done
+          echo; docker logs voice | tail -3
+      - name: Read sentences (first time, then cached)
+        run: |
+          mkdir -p /tmp/out
+          for t in "Đây là chữ a" "Con đọc theo cô nhé" "bờ" "Hoan hô! Hôm nay con học giỏi lắm!" "Bé có quả bóng. Mẹ mua hoa cho bé, bé vui lắm."; do
+            for pass in first cached; do
+              s=$(curl -s -o /dev/null -w '%{http_code} %{time_total}s' -G localhost:7860/tts --data-urlencode "text=$t")
+              echo "$pass | $s | $t" | tee -a /tmp/out/timing.txt
+            done
+          done
+          curl -s -o /dev/null -w 'bad voice -> %{http_code}\n' -G localhost:7860/tts --data-urlencode "text=a" --data-urlencode "voice=xyz" | tee -a /tmp/out/timing.txt
+          test $(grep -c '^first | 200' /tmp/out/timing.txt) -eq 5
+          grep -q 'bad voice -> 400' /tmp/out/timing.txt
+      - name: Timing
+        if: always()
+        run: cat /tmp/out/timing.txt; docker logs voice | tail -15
