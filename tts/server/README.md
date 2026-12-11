@@ -26,7 +26,17 @@ Gói "Always Free" của Oracle có máy ảo ARM 2 nhân, 12 GB RAM, chạy li�
 4. Đợi khoảng 15 phút để máy cài xong. Địa chỉ server là IP công khai của máy, đổi dấu chấm thành gạch ngang rồi thêm `.sslip.io`.
    Ví dụ máy có IP `140.238.1.2` thì địa chỉ là **`https://140-238-1-2.sslip.io`**. Mở địa chỉ này, thấy `"ok": true` là xong.
 
-Nếu Oracle báo "Out of capacity", bạn thử lại sau vài giờ hoặc chọn availability domain khác.
+Nếu Oracle báo "Out of capacity" (hết máy ARM miễn phí, rất hay gặp ở Singapore), bạn để GitHub Actions tự thử tạo máy giúp:
+
+1. Trên Oracle, tạo trước mạng bằng **Networking › Virtual cloud networks › Start VCN Wizard › Create VCN with Internet Connectivity**, đặt tên `text-to-speed-vcn`.
+2. Bấm vào ảnh đại diện ở góc phải, chọn **User settings › Tokens and keys › API keys › Add API key**. Chọn **Generate API key pair**, bấm **Download private key**, rồi bấm **Add**.
+3. Oracle hiện ra **Configuration file preview**, bạn chép toàn bộ đoạn đó.
+4. Trên GitHub, vào **Settings › Secrets and variables › Actions › New repository secret** của repo này và tạo 2 secret:
+   - `OCI_CONFIG`: dán đoạn vừa chép ở bước 3
+   - `OCI_PRIVATE_KEY`: mở file `.pem` vừa tải về bằng Notepad, chép toàn bộ nội dung rồi dán vào
+5. Vào tab **Actions › Oracle - tạo máy ảo miễn phí › Run workflow**.
+
+Mỗi lần chạy, job thử tạo máy mỗi 5 phút trong khoảng 5 tiếng 40 phút, và tự chạy lại sau mỗi 6 tiếng. Job không bao giờ tạo trùng máy. Khi tạo được, job mở một issue báo IP (GitHub sẽ gửi email cho bạn) rồi tự tắt. Sau đó bạn nên xóa API key trên Oracle cho an toàn.
 
 ## Cách 2: máy tính ở nhà (bật liên tục)
 

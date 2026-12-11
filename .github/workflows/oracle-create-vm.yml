@@ -1,0 +1,80 @@
+# Tự thử tạo máy ảo Always Free trên Oracle Cloud cho đến khi thành công (miễn phí trên GitHub Actions).
+# Cần 2 Secrets trong repo (Settings > Secrets and variables > Actions):
+#   OCI_CONFIG       nội dung "Configuration file preview" Oracle hiện ra khi thêm API key
+#   OCI_PRIVATE_KEY  nội dung file khóa riêng .pem tải về khi thêm API key
+# Mỗi lần chạy thử liên tục khoảng 5 tiếng 40 phút (cứ 5 phút một lần), lịch chạy lại mỗi 6 tiếng.
+# Tạo được máy thì workflow tự tắt và mở một issue báo IP để GitHub gửi email cho bạn.
+name: Oracle - tạo máy ảo miễn phí
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 */6 * * *'
+concurrency:
+  group: oracle-create-vm
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+  issues: write
+jobs:
+  create:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - name: Check secrets
+        id: s
+        env:
+          CFG: ${{ secrets.OCI_CONFIG }}
+          KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+        run: |
+          if [ -z "$CFG" ] || [ -z "$KEY" ]; then
+            echo "Chưa có OCI_CONFIG / OCI_PRIVATE_KEY trong Secrets, bỏ qua." | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "ok=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ok=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.s.outputs.ok == 'true'
+      - name: Install OCI CLI
+        if: steps.s.outputs.ok == 'true'
+        run: pip install --quiet oci-cli && oci --version
+      - name: Write OCI config
+        if: steps.s.outputs.ok == 'true'
+        env:
+          CFG: ${{ secrets.OCI_CONFIG }}
+          KEY: ${{ secrets.OCI_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.oci
+          printf '%s\n' "$KEY" > ~/.oci/key.pem
+          printf '%s\n' "$CFG" | tr -d '\r' | grep -v '^ *key_file' > ~/.oci/config
+          echo "key_file=$HOME/.oci/key.pem" >> ~/.oci/config
+          chmod 600 ~/.oci/config ~/.oci/key.pem
+          oci setup repair-file-permissions --file ~/.oci/config >/dev/null 2>&1 || true
+      - name: Try to create the VM
+        if: steps.s.outputs.ok == 'true'
+        id: run
+        env:
+          VM_NAME: ${{ vars.OCI_VM_NAME || 'text-to-speed' }}
+          VCN_NAME: ${{ vars.OCI_VCN_NAME || 'text-to-speed-vcn' }}
+          MAX_MINUTES: '340'
+          OCI_CLI_SUPPRESS_FILE_PERMISSIONS_WARNING: 'True'
+        run: |
+          set +e
+          bash tts/server/deploy/oracle-create-vm.sh
+          code=$?
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          [ "$code" = 2 ] && { echo "Chưa có máy trống, lần chạy sau sẽ thử tiếp." >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          exit $code
+      - name: Report and stop the schedule
+        if: steps.run.outputs.code == '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ip=$(cat oracle-vm.txt 2>/dev/null)
+          url="https://${ip//./-}.sslip.io"
+          body="Máy ảo Oracle đã được tạo. IP công khai: \`${ip:-chưa có}\`.
+          Server giọng đọc tự cài trong khoảng 15–20 phút, sau đó mở: ${url}
+          Nhớ mở cổng 80 và 443 trong Security List nếu chưa mở. Workflow này đã tự tắt."
+          echo "$body" >> "$GITHUB_STEP_SUMMARY"
+          gh api repos/${{ github.repository }}/issues -f title="Đã tạo máy ảo Oracle cho server giọng đọc" -f body="$body" -F 'assignees[]=${{ github.repository_owner }}' >/dev/null || true
+          gh api -X PUT repos/${{ github.repository }}/actions/workflows/oracle-create-vm.yml/disable || true
